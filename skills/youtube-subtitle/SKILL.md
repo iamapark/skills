@@ -49,11 +49,12 @@ Inspecting or modifying this skill does not require a video URL.
 - For YouTube downloads: Deno 2.3+ (recommended; macOS: `brew install deno`)
   or Node.js 22+ on `PATH`. The download command enables both runtimes.
   See [yt-dlp runtime requirements](https://github.com/yt-dlp/yt-dlp/wiki/EJS).
-- Optional: `TYPESAFE_API_KEY` for the Jev review (step 4.5). Without a key the
-  review is skipped and the subtitles are built with `--skip-review`. To use it,
-  follow [Jev review and key setup](references/jev-review.md). Use the macOS
-  Keychain or a private terminal prompt; never ask the user to paste a key into
-  the conversation. Dry-run preparation works without a key, but is not completed
+- Optional: a TypeSafe API key for the Jev review (step 4.5). The review script
+  reads `TYPESAFE_API_KEY` from the environment first, then the macOS Keychain
+  item `typesafe.ai` / `youtube-subtitle`. Without a key the review is skipped
+  and the subtitles are built with `--skip-review`. To set one up, follow
+  [Jev review and key setup](references/jev-review.md); never ask the user to
+  paste a key into the conversation. Dry-run preparation works without a key, but is not completed
   review.
 
 ## Workflow
@@ -244,11 +245,13 @@ separate a good subtitle from a robotic one.
 
 ### 4.5. Review translations with Jev (optional)
 
-Run this step only when a TypeSafe key is already set up: `TYPESAFE_API_KEY` is
-set, or the user says it is stored in the Keychain. Never ask for the key in the
-conversation. If there is no key, or the user does not want the review, skip to
-step 5 and build with `--skip-review`; the final report must say that no Jev
-review was done. A key can also be expired or revoked: the script then exits 3
+Run this step by default unless the user does not want the review. Do not
+decide whether a key exists by checking `$TYPESAFE_API_KEY` yourself: the agent
+process often lacks it while the key sits in the Keychain. Run the review
+script; it looks in the environment and then the Keychain on its own, and exits 3
+when neither has a key. Never ask for the key in the conversation. If there is no
+key (exit 3), or the user does not want the review, skip to step 5 and build with
+`--skip-review`; the final report must say that no Jev review was done. A key can also be expired or revoked: the script then exits 3
 ("key rejected") before any review happens, which you treat like having no key.
 Do not use `--skip-review` to get past any other failed review (exit 1) or past
 flags from a review you ran; for exit 1, tell the user and ask whether to retry

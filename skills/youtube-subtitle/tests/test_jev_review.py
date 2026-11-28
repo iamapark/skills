@@ -48,6 +48,10 @@ class SubtitleReviewTests(unittest.TestCase):
         self.environment = patch.dict(os.environ, {"TYPESAFE_API_KEY": "test-only-secret"})
         self.environment.start()
         self.addCleanup(self.environment.stop)
+        # Never read the developer's real Keychain during tests.
+        self.keychain = patch("credentials.keychain_api_key", return_value="")
+        self.keychain.start()
+        self.addCleanup(self.keychain.stop)
 
     def save_inputs(self):
         self.sent.write_text(json.dumps(self.units), encoding="utf-8")

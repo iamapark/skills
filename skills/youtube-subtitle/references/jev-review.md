@@ -7,8 +7,12 @@ decides how to revise. Jev never modifies the transcript, translations or timing
 
 ## API key management
 
-The script reads **only `TYPESAFE_API_KEY` from its environment**. It does not
-accept keys in CLI arguments or load `.env` files. Never put a key in the skill,
+The script looks for the key in two places, in this order: the
+`TYPESAFE_API_KEY` environment variable, then the macOS Keychain item below
+(read with `security find-generic-password`, see `scripts/credentials.py`). It
+does not accept keys in CLI arguments or load `.env` files. If the Keychain item
+is missing, access is denied, or `security` is unavailable (non-macOS), the
+script treats it as no key and exits 3. Never put a key in the skill,
 `translations.json`, a report, a repository, or an agent conversation. No extra
 Python dependencies are needed for the API client.
 
@@ -19,12 +23,9 @@ Recommended on macOS: use **Keychain Access** to create a new password item with
 - Password: the API key
 
 Use the Keychain Access UI to enter/update the secret so it does not enter shell
-history or a command's argument list. In the terminal that runs review, load it:
-
-```bash
-export TYPESAFE_API_KEY="$(security find-generic-password \
-  -s typesafe.ai -a youtube-subtitle -w)"
-```
+history or a command's argument list. Nothing else is needed: the review script
+reads this item itself when `TYPESAFE_API_KEY` is not set. The OS may ask once to
+allow `security` to access the item.
 
 For a temporary session without Keychain, enter it privately in **zsh**:
 
@@ -33,11 +34,12 @@ read -rs 'TYPESAFE_API_KEY?Jev API key: '
 export TYPESAFE_API_KEY
 ```
 
-Run these in the user's own terminal, without shell tracing (`set -x`). Do not
+Run this in the user's own terminal, without shell tracing (`set -x`). Do not
 print the variable or run `security ... -w` by itself. An export in one terminal
 does not change an already running Claude/Codex process: start the agent from
-that terminal, or load from Keychain in the same shell invocation as the review
-command. The OS may request Keychain access. Afterward, `unset TYPESAFE_API_KEY`.
+that terminal, or prefer the Keychain item, which any process can read. A set
+environment variable takes precedence over the Keychain. Afterward,
+`unset TYPESAFE_API_KEY`.
 To rotate, replace the stored password and revoke the old key in TypeSafe.
 
 Audio/video stays local during this step. English text, Korean translations,

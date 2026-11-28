@@ -3,7 +3,8 @@
 
 Exit codes: 0 completed without flags (or dry run), 2 completed with review flags,
 1 incomplete/failed, 3 key missing or rejected (expired, revoked, no access), so no
-review was done. Credentials: TYPESAFE_API_KEY environment variable only.
+review was done. Credentials: TYPESAFE_API_KEY environment variable, then the macOS
+Keychain item (service typesafe.ai, account youtube-subtitle); see credentials.py.
 """
 import argparse
 from datetime import datetime, timezone
@@ -20,6 +21,7 @@ import urllib.error
 import urllib.request
 import uuid
 
+from credentials import load_api_key
 from subtitle_common import file_hash, finite_number, load_inputs, read_json, wrap
 
 ENDPOINT = "https://api.typesafe.ai/v1/systemone"
@@ -323,11 +325,12 @@ def main(argv=None):
     # Replace any old completed report before attempting network work.
     save_report(report, report_path, units, translations)
     try:
-        api_key = os.environ.get("TYPESAFE_API_KEY", "").strip()
+        api_key, _ = load_api_key()
         if not api_key:
-            raise AuthError("TYPESAFE_API_KEY is not set; load it from Keychain or enter it privately in your terminal")
+            raise AuthError("No Jev API key: TYPESAFE_API_KEY is not set and the Keychain item "
+                            "typesafe.ai / youtube-subtitle was not found")
         if any(ord(c) < 33 or ord(c) > 126 for c in api_key):
-            raise AuthError("TYPESAFE_API_KEY contains invalid characters")
+            raise AuthError("Jev API key contains invalid characters")
         for index, payload in enumerate(payloads, 1):
             started = time.monotonic()
             result = validate_response(call_jev(payload, api_key, args.timeout,
