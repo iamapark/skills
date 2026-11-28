@@ -35,6 +35,7 @@ from faster_whisper import WhisperModel  # noqa: E402
 
 PAUSE = 0.6    # gap between words (s) that forces a unit boundary
 MAXDUR = 7.0   # hard cap on unit length (s) so punctuation-less ASR can't blob
+PROGRESS_STEP = 5  # print a progress line every N percent of audio decoded
 
 
 def group_units(words):
@@ -94,13 +95,21 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
 
     model = WhisperModel(model_size, device="cpu", compute_type="int8")
-    segments, _ = model.transcribe(audio, language=language, task=task,
-                                   word_timestamps=True, vad_filter=False)
+    segments, info = model.transcribe(audio, language=language, task=task,
+                                      word_timestamps=True, vad_filter=False)
 
-    words = []
+    # Segments arrive lazily as decoding advances, so seg.end tracks progress.
+    # Plain lines (not a tqdm bar) stay readable in background-task log files.
+    words, next_pct = [], PROGRESS_STEP
     for seg in segments:
         for w in (seg.words or []):
             words.append((w.word, w.start, w.end))
+        pct = 100 * seg.end / info.duration if info.duration else 0
+        if pct >= next_pct:
+            print(f"progress: {min(pct, 100):5.1f}%  "
+                  f"({seg.end:.0f}s / {info.duration:.0f}s)",
+                  file=sys.stderr, flush=True)
+            next_pct = (int(pct // PROGRESS_STEP) + 1) * PROGRESS_STEP
     if not words:
         sys.exit("No speech recognized.")
 
